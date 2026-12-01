@@ -5,14 +5,14 @@ Categories:
   - Time
 License: GPL-3.0-or-later
 AuthorName: puzzle4286-svg
-SourceCode: https://github.com/puzzle4286-svg/lifestring
-IssueTracker: https://github.com/puzzle4286-svg/lifestring/issues
-Changelog: https://github.com/puzzle4286-svg/lifestring/blob/HEAD/CHANGELOG.md
+SourceCode: https://github.com/puzzle4286-svg/Lifestring
+IssueTracker: https://github.com/puzzle4286-svg/Lifestring/issues
+Changelog: https://github.com/puzzle4286-svg/Lifestring/blob/HEAD/CHANGELOG.md
 
 AutoName: Lifestring
 
 RepoType: git
-Repo: https://github.com/puzzle4286-svg/lifestring.git
+Repo: https://github.com/puzzle4286-svg/Lifestring.git
 
 # Notes for maintainers of this file (strip comment lines when submitting):
 # - commit must be the full hash of the release tag (git rev-parse vX^{commit}).

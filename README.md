@@ -24,13 +24,13 @@ Out of scope for v1: sync, accounts, backend, desktop builds, notifications.
 ## Install
 
 Download the APK for your phone from the
-[latest release](https://github.com/puzzle4286-svg/lifestring/releases/latest)
+[latest release](https://github.com/puzzle4286-svg/Lifestring/releases/latest)
 and open it. Most phones need **`arm64-v8a`**; older 32-bit phones need
 `armeabi-v7a`. Android asks you to allow installs from your browser or file
 manager the first time.
 
 For automatic updates, add
-`https://github.com/puzzle4286-svg/lifestring` in
+`https://github.com/puzzle4286-svg/Lifestring` in
 [Obtainium](https://github.com/ImranR98/Obtainium).
 
 Releases are signed with the developer's key; the certificate's SHA-256
