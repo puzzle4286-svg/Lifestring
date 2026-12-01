@@ -6,7 +6,6 @@ Writes, relative to the project root:
 - Adaptive icons (Android 8+): vector foregrounds, a shared monochrome
   layer (Android 13 themed icons) and background colours.
 - PNG fallbacks for Android 7 (mipmap-*dpi).
-- Settings previews (assets/app_icons/*.png).
 - The F-Droid store icon (fastlane/.../images/icon.png, Neon).
 
 Run after changing the design:  python3 tool/generate_app_icons.py
@@ -227,8 +226,6 @@ def main():
     (RES / "drawable").mkdir(exist_ok=True)
     anydpi = RES / "mipmap-anydpi-v26"
     anydpi.mkdir(exist_ok=True)
-    assets = ROOT / "assets/app_icons"
-    assets.mkdir(parents=True, exist_ok=True)
 
     colors = [
         '<?xml version="1.0" encoding="utf-8"?>',
@@ -243,7 +240,6 @@ def main():
         colors.append(f'    <color name="{name}_background">#FF{bg}</color>')
         for density, size in DENSITIES.items():
             render(variant, size).save(RES / f"mipmap-{density}/{name}.png")
-        render(variant, 192).save(assets / f"{variant}.png")
     # Store listing icon (F-Droid reads fastlane metadata).
     store = ROOT / "fastlane/metadata/android/en-US/images"
     store.mkdir(parents=True, exist_ok=True)

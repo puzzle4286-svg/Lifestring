@@ -98,6 +98,9 @@ class _AppRootState extends State<AppRoot> {
   GlobalKey<ScaffoldMessengerState> _messenger = GlobalKey();
   late final _backup = BackupService(widget.db, widget.clock);
 
+  /// Keeps the launcher icon matching the style; Android only.
+  AppIconSync? _appIcon;
+
   @override
   void initState() {
     super.initState();
@@ -107,6 +110,7 @@ class _AppRootState extends State<AppRoot> {
   /// Redraws the switcher whenever what it shows can have changed: the
   /// running activity, the grid, or the look.
   void _listen(AppServices s) {
+    if (Platform.isAndroid) _appIcon = AppIconSync(s.settings);
     if (!widget.syncWidget) return;
     for (final source in [s.tracking, s.activities, s.settings]) {
       source.addListener(_syncWidget);
@@ -115,6 +119,7 @@ class _AppRootState extends State<AppRoot> {
   }
 
   void _unlisten(AppServices s) {
+    _appIcon?.dispose();
     for (final source in [s.tracking, s.activities, s.settings]) {
       source.removeListener(_syncWidget);
     }
@@ -170,7 +175,7 @@ class _AppRootState extends State<AppRoot> {
           clock: widget.clock,
           onRestored: _reload,
         ),
-        appIcon: Platform.isAndroid ? const AppIconService() : null,
+        appIconFollowsStyle: Platform.isAndroid,
         widgetSettings: Platform.isAndroid,
         widgetSetUps: widget.widgetSetUps,
       ),

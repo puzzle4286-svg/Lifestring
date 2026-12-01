@@ -844,3 +844,17 @@ name, the database file `time_tracker.db`, the backup `format` tag
   widget was drawn; the app just comes to the front. Tapping the background does nothing: it gets
   a handler that is dropped, since some launchers open the app on a tap
   without one.
+
+## D63 – The launcher icon follows the style (developer request, 2026-12-01)
+- Settings → App icon is gone. The launcher icon follows Theme → Style:
+  Flat → Flat, Neon → Neon, Grayscale → Grayscale. Replaces "independent
+  of the Style setting" (D59, D60).
+- `AppIconSync` sends the style's icon to `AppIcon.kt` at start (so a
+  restore, or an update from a version with its own icon setting, brings
+  the icon in line) and whenever the style changes. Switching still waits
+  until the user has left the app (D50); Settings says so under Style
+  (Android only).
+- The Settings previews (`assets/app_icons/`) are no longer generated.
+  The activity-aliases keep their names (Android stores them).
+- Since Flat is the default style, a user who never chose a style gets
+  the Flat icon instead of Neon.

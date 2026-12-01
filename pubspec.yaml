@@ -24,6 +24,3 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  assets:
-    # Settings previews of the launcher icons (tool/generate_app_icons.py).
-    - assets/app_icons/

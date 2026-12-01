@@ -4,9 +4,7 @@ import '../../app/app_info.dart';
 import '../../app/settings_controller.dart';
 import '../../models/app_settings.dart';
 import '../../repositories/ui_state_store.dart';
-import '../../services/app_icon/app_icon_service.dart';
 import '../../widgets/data/data_section.dart';
-import '../../widgets/settings/app_icon_section.dart';
 import '../../widgets/settings/settings_headings.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -15,7 +13,7 @@ class SettingsScreen extends StatefulWidget {
     required this.settings,
     required this.uiState,
     this.data,
-    this.appIcon,
+    this.appIconFollowsStyle = false,
     this.widgetSettings = false,
   });
 
@@ -27,8 +25,8 @@ class SettingsScreen extends StatefulWidget {
   /// Export, backup and restore; the section is hidden when null.
   final DataActions? data;
 
-  /// Launcher icon choice; the section is hidden when null (not Android).
-  final AppIconService? appIcon;
+  /// Says under Style that the launcher icon follows it (Android only).
+  final bool appIconFollowsStyle;
 
   /// Shows the home-screen widget options (Android only).
   final bool widgetSettings;
@@ -148,6 +146,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onSelectionChanged: (s) =>
                               settings.setStyle(s.single),
                         ),
+                        if (widget.appIconFollowsStyle)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              'The app icon follows the style. It changes '
+                              'after you leave the app.',
+                              key: const Key('icon-follows-style'),
+                              style: text.bodySmall,
+                            ),
+                          ),
                         const SizedBox(height: 16),
                         const SettingsSubheading('Accent colour'),
                         if (current.style.colourless)
@@ -186,15 +194,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ),
             ),
-            if (widget.appIcon != null || widget.widgetSettings) ...[
+            if (widget.widgetSettings) ...[
               const SizedBox(height: 24),
               const SettingsHeading('Home-screen'),
-            ],
-            if (widget.appIcon case final appIcon?) ...[
-              const SizedBox(height: 12),
-              AppIconSection(service: appIcon),
-            ],
-            if (widget.widgetSettings) ...[
               const SizedBox(height: 12),
               SwitchListTile(
                 key: const Key('widget-timer'),

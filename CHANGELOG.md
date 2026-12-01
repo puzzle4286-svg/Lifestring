@@ -5,6 +5,12 @@ explicitly under **Database**.
 
 ## [Unreleased]
 
+### Changed
+- The app icon follows Theme → Style (Flat, Neon or Grayscale); the
+  separate App icon setting is gone.
+- Settings: the Theme group collapses from its heading and stays as you
+  left it.
+
 ## [0.6.2] – 2026-11-29
 
 ### Added
