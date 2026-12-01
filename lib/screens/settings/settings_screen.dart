@@ -35,6 +35,9 @@ class SettingsScreen extends StatefulWidget {
 
   static const accentScrollKey = 'settings.accentScroll';
 
+  /// Whether the Theme group is open ('1') or collapsed ('0').
+  static const themeOpenKey = 'settings.themeOpen';
+
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -44,6 +47,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     initialScrollOffset:
         widget.uiState.getDouble(SettingsScreen.accentScrollKey) ?? 0,
   );
+
+  late bool _themeOpen = widget.uiState.get(SettingsScreen.themeOpenKey) != '0';
+
+  void _toggleTheme() {
+    setState(() => _themeOpen = !_themeOpen);
+    widget.uiState.set(SettingsScreen.themeOpenKey, _themeOpen ? '1' : '0');
+  }
 
   @override
   void dispose() {
@@ -70,91 +80,111 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           children: [
-            const SettingsHeading('Theme'),
-            const SizedBox(height: 12),
-            const SettingsSubheading('Appearance'),
-            const SizedBox(height: 12),
-            SegmentedButton<AppearanceMode>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: AppearanceMode.light,
-                  label: Text('Light'),
-                  icon: Icon(Icons.light_mode_outlined),
-                ),
-                ButtonSegment(
-                  value: AppearanceMode.dark,
-                  label: Text('Dark'),
-                  icon: Icon(Icons.dark_mode_outlined),
-                ),
-                ButtonSegment(
-                  value: AppearanceMode.black,
-                  label: Text('Black'),
-                  icon: Icon(Icons.contrast),
-                ),
-              ],
-              selected: {current.appearance},
-              onSelectionChanged: (s) => settings.setAppearance(s.single),
+            CollapsibleSettingsHeading(
+              'Theme',
+              key: const Key('theme-section-toggle'),
+              open: _themeOpen,
+              onToggle: _toggleTheme,
             ),
-            const SizedBox(height: 16),
-            const SettingsSubheading('Style'),
-            const SizedBox(height: 12),
-            SegmentedButton<AppStyle>(
-              key: const Key('style-selector'),
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(
-                  value: AppStyle.flat,
-                  label: Text('Flat'),
-                  icon: Icon(Icons.square_outlined),
-                ),
-                ButtonSegment(
-                  value: AppStyle.neon,
-                  label: Text('Neon'),
-                  icon: Icon(Icons.auto_awesome_outlined),
-                ),
-                ButtonSegment(
-                  value: AppStyle.grayscale,
-                  label: Text('Grayscale'),
-                  icon: Icon(Icons.gradient),
-                ),
-              ],
-              selected: {current.style},
-              onSelectionChanged: (s) => settings.setStyle(s.single),
-            ),
-            const SizedBox(height: 16),
-            const SettingsSubheading('Accent colour'),
-            if (current.style.colourless)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  'Accent colors have no effect with Grayscale. Your choice '
-                  'is kept for Flat and Neon.',
-                  key: const Key('accent-unused'),
-                  style: text.bodySmall,
-                ),
-              ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 76,
-              child: NotificationListener<ScrollEndNotification>(
-                onNotification: _saveAccentScroll,
-                child: ListView.separated(
-                  key: const Key('accent-list'),
-                  controller: _accentScroll,
-                  scrollDirection: Axis.horizontal,
-                  itemCount: AccentPalette.values.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (context, i) {
-                    final accent = AccentPalette.values[i];
-                    return _AccentSwatch(
-                      accent: accent,
-                      selected: accent == current.accent,
-                      onTap: () => settings.setAccent(accent),
-                    );
-                  },
-                ),
-              ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: !_themeOpen
+                  ? const SizedBox(width: double.infinity)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 4),
+                        const SettingsSubheading('Appearance'),
+                        const SizedBox(height: 12),
+                        SegmentedButton<AppearanceMode>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: AppearanceMode.light,
+                              label: Text('Light'),
+                              icon: Icon(Icons.light_mode_outlined),
+                            ),
+                            ButtonSegment(
+                              value: AppearanceMode.dark,
+                              label: Text('Dark'),
+                              icon: Icon(Icons.dark_mode_outlined),
+                            ),
+                            ButtonSegment(
+                              value: AppearanceMode.black,
+                              label: Text('Black'),
+                              icon: Icon(Icons.contrast),
+                            ),
+                          ],
+                          selected: {current.appearance},
+                          onSelectionChanged: (s) =>
+                              settings.setAppearance(s.single),
+                        ),
+                        const SizedBox(height: 16),
+                        const SettingsSubheading('Style'),
+                        const SizedBox(height: 12),
+                        SegmentedButton<AppStyle>(
+                          key: const Key('style-selector'),
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: AppStyle.flat,
+                              label: Text('Flat'),
+                              icon: Icon(Icons.square_outlined),
+                            ),
+                            ButtonSegment(
+                              value: AppStyle.neon,
+                              label: Text('Neon'),
+                              icon: Icon(Icons.auto_awesome_outlined),
+                            ),
+                            ButtonSegment(
+                              value: AppStyle.grayscale,
+                              label: Text('Grayscale'),
+                              icon: Icon(Icons.gradient),
+                            ),
+                          ],
+                          selected: {current.style},
+                          onSelectionChanged: (s) =>
+                              settings.setStyle(s.single),
+                        ),
+                        const SizedBox(height: 16),
+                        const SettingsSubheading('Accent colour'),
+                        if (current.style.colourless)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              'Accent colors have no effect with Grayscale. Your choice '
+                              'is kept for Flat and Neon.',
+                              key: const Key('accent-unused'),
+                              style: text.bodySmall,
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 76,
+                          child: NotificationListener<ScrollEndNotification>(
+                            onNotification: _saveAccentScroll,
+                            child: ListView.separated(
+                              key: const Key('accent-list'),
+                              controller: _accentScroll,
+                              scrollDirection: Axis.horizontal,
+                              itemCount: AccentPalette.values.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(width: 12),
+                              itemBuilder: (context, i) {
+                                final accent = AccentPalette.values[i];
+                                return _AccentSwatch(
+                                  accent: accent,
+                                  selected: accent == current.accent,
+                                  onTap: () => settings.setAccent(accent),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
             if (widget.appIcon != null || widget.widgetSettings) ...[
               const SizedBox(height: 24),

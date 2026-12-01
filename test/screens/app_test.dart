@@ -836,6 +836,37 @@ void main() {
     expect(reloaded.getDouble('settings.accentScroll'), closeTo(offset, 0.1));
   });
 
+  testWidgets('Theme group collapses and remembers it', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    final style = find.byKey(const Key('style-selector'));
+    final toggle = find.byKey(const Key('theme-section-toggle'));
+    expect(style, findsOneWidget); // open by default
+    expect(tester.getSemantics(toggle), isSemantics(isExpanded: true));
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(style, findsNothing);
+    expect(find.byKey(const Key('accent-list')), findsNothing);
+    await settle(tester);
+    expect(uiState.get('settings.themeOpen'), '0');
+
+    // Leave the tab and come back: still collapsed.
+    await tester.tap(find.text('Track'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(style, findsNothing);
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(style, findsOneWidget);
+    await settle(tester);
+    expect(uiState.get('settings.themeOpen'), '1');
+  });
+
   group('history live updates', () {
     // Free Time since Monday 09:00; Gaming since Tuesday 10:00; now Wed 08:00.
     Future<void> openHistory(WidgetTester tester) async {
