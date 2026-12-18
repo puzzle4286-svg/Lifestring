@@ -19,9 +19,15 @@ class FakeSticky implements StickyConnector, StickyTransport {
   final received = <StickyMessage>[];
   final _out = StreamController<StickyMessage>.broadcast();
   bool unreachable = false;
+  bool? peekResult;
+  var connects = 0;
 
   @override
-  Future<StickyTransport> connect() async {
+  Future<bool?> peek() async => peekResult;
+
+  @override
+  Future<StickyTransport> connect({bool interactive = true}) async {
+    connects++;
     if (unreachable) throw const StickyUnavailable('No Sticky found nearby.');
     return this;
   }
@@ -196,4 +202,31 @@ void main() {
       expect(service.lastAckedSeq, 0);
     },
   );
+
+  group('background sync', () {
+    test('does nothing when the Sticky is not in range', () async {
+      final sticky = FakeSticky([]);
+      await serviceFor(sticky).syncIfNeeded();
+      expect(sticky.connects, 0);
+    });
+
+    test('syncs when the Sticky has changes waiting', () async {
+      final sticky = FakeSticky([])..peekResult = true;
+      await serviceFor(sticky).syncIfNeeded();
+      expect(sticky.connects, 1);
+    });
+
+    test('an idle Sticky is synced once, then only every 15 minutes', () async {
+      final sticky = FakeSticky([])..peekResult = false;
+      final service = serviceFor(sticky);
+      await service.syncIfNeeded();
+      expect(sticky.connects, 1);
+      f.clock.set(f.clock.now().add(const Duration(minutes: 5)));
+      await service.syncIfNeeded();
+      expect(sticky.connects, 1);
+      f.clock.set(f.clock.now().add(const Duration(minutes: 11)));
+      await service.syncIfNeeded();
+      expect(sticky.connects, 2);
+    });
+  });
 }

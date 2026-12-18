@@ -16,13 +16,13 @@ class BleStickyConnector implements StickyConnector {
   final Duration scanTimeout;
 
   @override
-  Future<StickyTransport> connect() async {
+  Future<StickyTransport> connect({bool interactive = true}) async {
     if (!await FlutterBluePlus.isSupported) {
       throw const StickyUnavailable(
         'Bluetooth is not available on this device.',
       );
     }
-    if (FlutterBluePlus.adapterStateNow != BluetoothAdapterState.on) {
+    if (!await _bluetoothOn()) {
       throw const StickyUnavailable('Bluetooth is off.');
     }
     final device = await _scan();
@@ -31,6 +31,7 @@ class BleStickyConnector implements StickyConnector {
       autoConnect: false,
     );
     try {
+      await _ensureBonded(device, interactive);
       await device.requestMtu(247);
       final services = await device.discoverServices();
       final service = services.where((s) => s.uuid == _service).firstOrNull;
@@ -51,6 +52,66 @@ class BleStickyConnector implements StickyConnector {
     } catch (_) {
       await device.disconnect();
       rethrow;
+    }
+  }
+
+  /// The Sticky only talks to a bonded phone. The first time, Android asks for the 6-digit code shown on the
+  /// Sticky's screen (press OK on the Sticky first if it already has another phone).
+  Future<void> _ensureBonded(BluetoothDevice device, bool interactive) async {
+    if (await device.bondState.first == BluetoothBondState.bonded) return;
+    if (!interactive) {
+      throw const StickyUnavailable('Not paired yet: sync once from Settings.');
+    }
+    try {
+      await device.createBond(timeout: 90);
+    } catch (_) {
+      throw const StickyUnavailable(
+        'Pairing failed. Press OK on the Sticky, then sync again and type the code it shows.',
+      );
+    }
+    if (await device.bondState.first != BluetoothBondState.bonded) {
+      throw const StickyUnavailable('Pairing was not completed.');
+    }
+  }
+
+  /// The adapter state is "unknown" for a moment after the app starts; wait for the real one.
+  Future<bool> _bluetoothOn() async {
+    try {
+      final state = await FlutterBluePlus.adapterState
+          .firstWhere((s) => s != BluetoothAdapterState.unknown)
+          .timeout(const Duration(seconds: 3));
+      return state == BluetoothAdapterState.on;
+    } on TimeoutException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool?> peek() async {
+    if (!await FlutterBluePlus.isSupported || !await _bluetoothOn()) {
+      return null;
+    }
+    final seen = Completer<bool>();
+    final sub = FlutterBluePlus.onScanResults.listen((results) {
+      if (results.isEmpty || seen.isCompleted) return;
+      final data = results.last.advertisementData.manufacturerData[0xFFFF];
+      // Firmware without the flag counts as "has changes": better one needless sync than a missed one.
+      seen.complete(data == null || data.isEmpty || data.first != 0);
+    });
+    try {
+      await FlutterBluePlus.startScan(
+        withServices: [_service],
+        timeout: const Duration(seconds: 5),
+      );
+      return await seen.future.timeout(
+        const Duration(seconds: 5),
+        onTimeout: () => throw TimeoutException('no Sticky'),
+      );
+    } on TimeoutException {
+      return null;
+    } finally {
+      await sub.cancel();
+      await FlutterBluePlus.stopScan();
     }
   }
 

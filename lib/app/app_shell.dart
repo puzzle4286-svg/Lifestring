@@ -98,7 +98,13 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: widget.tracking.reconcile);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        widget.tracking.reconcile();
+        widget.sticky?.syncOnOpen();
+      },
+    );
+    widget.sticky?.syncOnOpen();
     widget.widgetSetUps?.addListener(_onWidgetSetUp);
     // A tap that started the app.
     WidgetsBinding.instance.addPostFrameCallback((_) => _onWidgetSetUp());

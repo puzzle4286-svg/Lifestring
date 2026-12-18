@@ -12,6 +12,7 @@ import '../../util/clock.dart';
 import '../activities/activity_service.dart';
 import '../tracking/tracking_service.dart';
 import 'activity_merge.dart';
+import 'background_sync.dart';
 import 'goal_note.dart';
 import 'sticky_protocol.dart';
 import 'sticky_transport.dart';
@@ -80,6 +81,7 @@ class StickySyncService extends ChangeNotifier {
     required StickyConnector connector,
     required GoalStore goals,
     this.vault,
+    this.background,
   }) : _db = db,
        _clock = clock,
        _tracking = tracking,
@@ -102,6 +104,9 @@ class StickySyncService extends ChangeNotifier {
   /// Vault folder choice shown in Settings; null in tests that bring their own [GoalStore].
   final StickyVaultSettings? vault;
 
+  /// Background syncing switch shown in Settings; null in tests.
+  final StickyBackground? background;
+
   StickySyncPhase _phase = StickySyncPhase.idle;
   StickySyncPhase get phase => _phase;
 
@@ -120,14 +125,39 @@ class StickySyncService extends ChangeNotifier {
     notifyListeners();
   }
 
+  DateTime? _lastSessionAt;
+
+  /// Background entry: looks for the Sticky and syncs when it has changes waiting, or when [every] has passed
+  /// since the last session (to push phone-side changes). Never pairs.
+  Future<void> syncIfNeeded({
+    Duration every = const Duration(minutes: 15),
+  }) async {
+    if (_phase != StickySyncPhase.idle) return;
+    final dirty = await _connector.peek();
+    if (dirty == null) return;
+    final last = _lastSessionAt;
+    if (!dirty && last != null && _clock.now().difference(last) < every) {
+      return;
+    }
+    await syncNow(interactive: false);
+    _lastSessionAt = _clock.now();
+  }
+
+  /// When Lifestring is opened: syncs if automatic sync is on and the Sticky is in range (and has changes, or
+  /// nothing was synced for 3 hours).
+  Future<void> syncOnOpen() async {
+    if (background?.enabled != true) return;
+    await syncIfNeeded(every: const Duration(hours: 3));
+  }
+
   /// Runs one session. Never throws: failures end up in [lastError].
-  Future<void> syncNow() async {
+  Future<void> syncNow({bool interactive = true}) async {
     if (_phase != StickySyncPhase.idle) return;
     _error = null;
     _setPhase(StickySyncPhase.connecting);
     StickyTransport? link;
     try {
-      link = await _connector.connect();
+      link = await _connector.connect(interactive: interactive);
       _setPhase(StickySyncPhase.syncing);
       _last = await _session(link);
     } on StickyUnavailable catch (e) {

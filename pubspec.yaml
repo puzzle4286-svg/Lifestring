@@ -17,6 +17,7 @@ dependencies:
   saf_util: ^3.3.0
   sqflite: ^2.4.6
   sqflite_common_ffi: ^2.4.7
+  workmanager: ^0.10.10
 
 dev_dependencies:
   flutter_test:

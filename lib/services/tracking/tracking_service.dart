@@ -120,23 +120,35 @@ class TrackingService extends ChangeNotifier {
   Future<void> switchAt(int activityId, DateTime at) async {
     await _db.transaction((txn) async {
       final entries = TimeEntryRepository(txn);
-      final open = await entries.openEntry() ?? await _recoverOpenEntry(txn, at);
+      final open =
+          await entries.openEntry() ?? await _recoverOpenEntry(txn, at);
       if (at.isBefore(open.start)) {
         throw ArgumentError.value(at, 'at', 'Before the open entry starts');
       }
       if (open.activityId == activityId) return;
       final target = await ActivityRepository(txn).byId(activityId);
       if (target == null || !target.canTakeTime) {
-        throw ArgumentError.value(activityId, 'activityId', 'Not a live activity');
+        throw ArgumentError.value(
+          activityId,
+          'activityId',
+          'Not a live activity',
+        );
       }
       if (at.isAtSameMomentAs(open.start)) {
-        await entries.delete(open.id); // zero-length: leave no empty entry behind
+        await entries.delete(
+          open.id,
+        ); // zero-length: leave no empty entry behind
       } else {
         await entries.close(open.id, at);
         // The part before [at] may cross midnights; each day keeps its own entries.
         await splitAtLocalMidnights(
           entries,
-          TimeEntry(id: open.id, activityId: open.activityId, start: open.start, end: at),
+          TimeEntry(
+            id: open.id,
+            activityId: open.activityId,
+            start: open.start,
+            end: at,
+          ),
           at,
         );
       }

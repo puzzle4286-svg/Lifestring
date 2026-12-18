@@ -14,6 +14,7 @@ import '../services/export/backup_service.dart';
 import '../services/goals/goal_service.dart';
 import '../services/history/entry_edit_service.dart';
 import '../services/history/history_service.dart';
+import '../services/sticky/background_sync.dart';
 import '../services/sticky/ble_sticky_connector.dart';
 import '../services/sticky/obsidian_goal_store.dart';
 import '../services/sticky/sticky_sync_service.dart';
@@ -79,6 +80,7 @@ class AppServices {
               connector: const BleStickyConnector(),
               goals: ObsidianGoalStore(vault: () => vault.files),
               vault: vault,
+              background: StickyBackground(uiState),
             )
           : null,
     );
@@ -133,6 +135,9 @@ class _AppRootState extends State<AppRoot> {
   /// running activity, the grid, or the look.
   void _listen(AppServices s) {
     if (Platform.isAndroid) _appIcon = AppIconSync(s.settings);
+    if (Platform.isAndroid && widget.syncWidget) {
+      s.sticky?.background?.schedule();
+    }
     if (!widget.syncWidget) return;
     for (final source in [s.tracking, s.activities, s.settings]) {
       source.addListener(_syncWidget);
