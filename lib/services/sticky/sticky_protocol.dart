@@ -13,7 +13,9 @@ int crc16(List<int> data) {
   for (final b in data) {
     crc ^= b << 8;
     for (var i = 0; i < 8; i++) {
-      crc = (crc & 0x8000) != 0 ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+      crc = (crc & 0x8000) != 0
+          ? ((crc << 1) ^ 0x1021) & 0xFFFF
+          : (crc << 1) & 0xFFFF;
     }
   }
   return crc;
@@ -35,7 +37,11 @@ sealed class StickyMessage {
 
 /// Phone -> Sticky: sets the clock and says which events were already applied.
 class Hello extends StickyMessage {
-  const Hello({required this.utc, required this.tzMinutes, required this.lastAckedSeq});
+  const Hello({
+    required this.utc,
+    required this.tzMinutes,
+    required this.lastAckedSeq,
+  });
   final int utc;
   final int tzMinutes;
   final int lastAckedSeq;
@@ -50,7 +56,13 @@ class Hello extends StickyMessage {
 
 /// Sticky -> phone: one logged tap.
 class StickyEvent extends StickyMessage {
-  const StickyEvent({required this.seq, required this.ts, required this.kind, required this.flag, required this.key});
+  const StickyEvent({
+    required this.seq,
+    required this.ts,
+    required this.kind,
+    required this.flag,
+    required this.key,
+  });
   final int seq;
 
   /// Unix seconds, 0 when the Sticky's clock was not trusted.
@@ -118,7 +130,11 @@ class StateBegin extends StickyMessage {
 }
 
 class StateActivity extends StickyMessage {
-  const StateActivity({required this.index, required this.id, required this.name});
+  const StateActivity({
+    required this.index,
+    required this.id,
+    required this.name,
+  });
   final int index;
   final int id;
   final String name;
@@ -158,7 +174,12 @@ class FrameWriter {
   void u8(int v) => bytes.addByte(v & 0xFF);
   void u16(int v) => bytes.add([v & 0xFF, (v >> 8) & 0xFF]);
   void i16(int v) => u16(v & 0xFFFF);
-  void u32(int v) => bytes.add([v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >> 24) & 0xFF]);
+  void u32(int v) => bytes.add([
+    v & 0xFF,
+    (v >> 8) & 0xFF,
+    (v >> 16) & 0xFF,
+    (v >> 24) & 0xFF,
+  ]);
   void text(String s) => bytes.add(utf8.encode(s));
 }
 
@@ -187,7 +208,11 @@ class _Reader {
     return v >= 0x8000 ? v - 0x10000 : v;
   }
 
-  int u32() => data[pos++] | (data[pos++] << 8) | (data[pos++] << 16) | (data[pos++] << 24);
+  int u32() =>
+      data[pos++] |
+      (data[pos++] << 8) |
+      (data[pos++] << 16) |
+      (data[pos++] << 24);
   String rest() => utf8.decode(data.sublist(pos), allowMalformed: true);
 }
 
@@ -198,10 +223,20 @@ StickyMessage? _decode(int type, Uint8List payload) {
       case 0x01:
         return Hello(utc: r.u32(), tzMinutes: r.i16(), lastAckedSeq: r.u32());
       case 0x02:
-        final seq = r.u32(), ts = r.u32(), kind = r.u8(), flag = r.u8(), key = r.u32();
+        final seq = r.u32(),
+            ts = r.u32(),
+            kind = r.u8(),
+            flag = r.u8(),
+            key = r.u32();
         final k = EventKind.values.where((e) => e.code == kind);
         if (k.isEmpty) return null;
-        return StickyEvent(seq: seq, ts: ts, kind: k.first, flag: flag, key: key);
+        return StickyEvent(
+          seq: seq,
+          ts: ts,
+          kind: k.first,
+          flag: flag,
+          key: key,
+        );
       case 0x03:
         return EventsDone(lastSeq: r.u32(), count: r.u16());
       case 0x04:
@@ -250,7 +285,9 @@ class FrameDecoder {
       final type = _buf[1];
       final length = _buf[2] | (_buf[3] << 8);
       if (!_knownType(type) || length > maxPayload) {
-        _buf.removeAt(0); // not a real frame start: resynchronise on the next 0xA5
+        _buf.removeAt(
+          0,
+        ); // not a real frame start: resynchronise on the next 0xA5
         continue;
       }
       final total = 1 + 3 + length + 2;
@@ -261,7 +298,10 @@ class FrameDecoder {
         _buf.removeAt(0);
         continue;
       }
-      final message = _decode(type, Uint8List.fromList(_buf.sublist(4, 4 + length)));
+      final message = _decode(
+        type,
+        Uint8List.fromList(_buf.sublist(4, 4 + length)),
+      );
       _buf.removeRange(0, total);
       if (message != null) out.add(message);
     }

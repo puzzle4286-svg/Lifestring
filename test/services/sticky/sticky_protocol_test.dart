@@ -9,18 +9,39 @@ void main() {
   });
 
   test('HELLO encodes to the golden frame', () {
-    final bytes = encodeFrame(const Hello(utc: 0x01020304, tzMinutes: 60, lastAckedSeq: 5));
+    final bytes = encodeFrame(
+      const Hello(utc: 0x01020304, tzMinutes: 60, lastAckedSeq: 5),
+    );
     expect(bytes, hexBytes('a5010a00040302013c0005000000b15f'));
   });
 
   group('round trips', () {
     final messages = <StickyMessage>[
       const Hello(utc: 1766000000, tzMinutes: -330, lastAckedSeq: 0xFFFFFFFF),
-      const StickyEvent(seq: 7, ts: 1766000100, kind: EventKind.checkbox, flag: 1, key: 0xDEADBEEF),
-      const StickyEvent(seq: 8, ts: 0, kind: EventKind.activity, flag: 0, key: 3),
+      const StickyEvent(
+        seq: 7,
+        ts: 1766000100,
+        kind: EventKind.checkbox,
+        flag: 1,
+        key: 0xDEADBEEF,
+      ),
+      const StickyEvent(
+        seq: 8,
+        ts: 0,
+        kind: EventKind.activity,
+        flag: 0,
+        key: 3,
+      ),
       const EventsDone(lastSeq: 8, count: 2),
       const Ack(seq: 8),
-      const StateBegin(activeActivityId: 3, activityCount: 8, year: 2026, month: 12, day: 17, itemCount: 2),
+      const StateBegin(
+        activeActivityId: 3,
+        activityCount: 8,
+        year: 2026,
+        month: 12,
+        day: 17,
+        itemCount: 2,
+      ),
       const StateActivity(index: 2, id: 9, name: 'Study'),
       const StateItem(key: 42, done: true, text: 'Zażółć gęślą jaźń 勉強'),
       const StateEnd(),
@@ -35,7 +56,9 @@ void main() {
 
   group('FrameDecoder', () {
     test('reassembles a frame fed one byte at a time', () {
-      final bytes = encodeFrame(const StateItem(key: 1, done: false, text: 'Walk'));
+      final bytes = encodeFrame(
+        const StateItem(key: 1, done: false, text: 'Walk'),
+      );
       final decoder = FrameDecoder();
       final out = <StickyMessage>[];
       for (final b in bytes) {
@@ -50,7 +73,11 @@ void main() {
         ..add(Uint8List.fromList([0x00, 0x13, 0xA5, 0xFF]))
         ..add(encodeFrame(const Ack(seq: 1)))
         ..add(encodeFrame(const Ack(seq: 2)));
-      final seqs = decoder.takeMessages().cast<Ack>().map((a) => a.seq).toList();
+      final seqs = decoder
+          .takeMessages()
+          .cast<Ack>()
+          .map((a) => a.seq)
+          .toList();
       expect(seqs, [1, 2]);
     });
 
@@ -81,10 +108,13 @@ void main() {
 }
 
 Uint8List hexBytes(String hex) => Uint8List.fromList([
-  for (var i = 0; i < hex.length; i += 2) int.parse(hex.substring(i, i + 2), radix: 16),
+  for (var i = 0; i < hex.length; i += 2)
+    int.parse(hex.substring(i, i + 2), radix: 16),
 ]);
 
 Matcher equalsMessage(StickyMessage expected) => predicate<StickyMessage>(
-  (actual) => actual.runtimeType == expected.runtimeType && encodeFrame(actual).join(',') == encodeFrame(expected).join(','),
+  (actual) =>
+      actual.runtimeType == expected.runtimeType &&
+      encodeFrame(actual).join(',') == encodeFrame(expected).join(','),
   'is the same message as $expected',
 );

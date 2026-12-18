@@ -8,7 +8,11 @@ import 'dart:convert';
 
 /// One checkbox line of the goal list.
 class GoalLine {
-  const GoalLine({required this.lineIndex, required this.done, required this.text});
+  const GoalLine({
+    required this.lineIndex,
+    required this.done,
+    required this.text,
+  });
 
   /// Zero-based line number in the note.
   final int lineIndex;
@@ -42,8 +46,10 @@ List<(int, RegExpMatch)> _tagged(List<String> lines) {
   return found.reversed.toList();
 }
 
-List<String> _split(String note) =>
-    note.split('\n').map((l) => l.endsWith('\r') ? l.substring(0, l.length - 1) : l).toList();
+List<String> _split(String note) => note
+    .split('\n')
+    .map((l) => l.endsWith('\r') ? l.substring(0, l.length - 1) : l)
+    .toList();
 
 /// Goals of the list tagged `^tmr` in [note], in order. Items with no text are skipped.
 List<GoalLine> parseGoalList(String note) {
@@ -84,7 +90,8 @@ int fnv1a32(String s) {
 }
 
 /// Stable id of a goal on the Sticky: its source note date plus whitespace-normalised text.
-int goalKey(String sourceDate, String text) => fnv1a32('$sourceDate\n${_normalise(text)}');
+int goalKey(String sourceDate, String text) =>
+    fnv1a32('$sourceDate\n${_normalise(text)}');
 
 /// Date (`yyyy-MM-dd`) of the note holding today's goals: the previous local day of [now].
 String goalsSourceDate(DateTime now) {

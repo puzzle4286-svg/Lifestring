@@ -14,6 +14,10 @@ import '../services/export/backup_service.dart';
 import '../services/goals/goal_service.dart';
 import '../services/history/entry_edit_service.dart';
 import '../services/history/history_service.dart';
+import '../services/sticky/ble_sticky_connector.dart';
+import '../services/sticky/obsidian_goal_store.dart';
+import '../services/sticky/sticky_sync_service.dart';
+import '../services/sticky/vault_settings.dart';
 import '../services/tracking/tracking_service.dart';
 import '../services/widget/switcher_widget.dart';
 import '../util/clock.dart';
@@ -31,6 +35,7 @@ class AppServices {
     required this.edits,
     required this.goals,
     required this.uiState,
+    required this.sticky,
   });
 
   final SettingsController settings;
@@ -39,6 +44,9 @@ class AppServices {
   final EntryEditService edits;
   final GoalService goals;
   final UiStateStore uiState;
+
+  /// Sync with a Sticky over BLE; null off Android.
+  final StickySyncService? sticky;
 
   static Future<AppServices> load(Database db, Clock clock) async {
     await ensureSeeded(db, clock.now());
@@ -52,13 +60,27 @@ class AppServices {
     await tracking.reconcile();
     final activities = ActivityService(db, clock, tracking);
     await activities.load();
+    final uiState = await UiStateStore.load(db);
+    final vault = StickyVaultSettings(uiState);
     return AppServices._(
       settings: settings,
       tracking: tracking,
       activities: activities,
       edits: EntryEditService(db, clock, tracking),
       goals: GoalService(db, clock),
-      uiState: await UiStateStore.load(db),
+      uiState: uiState,
+      sticky: Platform.isAndroid
+          ? StickySyncService(
+              db: db,
+              clock: clock,
+              tracking: tracking,
+              activities: activities,
+              uiState: uiState,
+              connector: const BleStickyConnector(),
+              goals: ObsidianGoalStore(vault: () => vault.files),
+              vault: vault,
+            )
+          : null,
     );
   }
 }
@@ -169,6 +191,7 @@ class _AppRootState extends State<AppRoot> {
         uiState: s.uiState,
         db: widget.db,
         clock: widget.clock,
+        sticky: s.sticky,
         data: DataActions(
           backup: _backup,
           files: widget.files,

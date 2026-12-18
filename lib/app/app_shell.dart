@@ -14,6 +14,7 @@ import '../services/analytics/insights_service.dart';
 import '../services/goals/goal_service.dart';
 import '../services/history/entry_edit_service.dart';
 import '../services/history/history_service.dart';
+import '../services/sticky/sticky_sync_service.dart';
 import '../services/tracking/tracking_service.dart';
 import '../services/widget/switcher_widget.dart';
 import '../util/clock.dart';
@@ -35,6 +36,7 @@ class AppShell extends StatefulWidget {
     required this.db,
     required this.clock,
     this.data,
+    this.sticky,
     this.appIconFollowsStyle = false,
     this.widgetSettings = false,
     this.widgetSetUps,
@@ -54,6 +56,9 @@ class AppShell extends StatefulWidget {
 
   /// Export, backup and restore in Settings; omitted in some tests.
   final DataActions? data;
+
+  /// Sticky sync in Settings; Android only.
+  final StickySyncService? sticky;
 
   /// Settings says the launcher icon follows the style; Android only.
   final bool appIconFollowsStyle;
@@ -155,6 +160,7 @@ class _AppShellState extends State<AppShell> {
             settings: widget.settings,
             uiState: widget.uiState,
             data: widget.data,
+            sticky: widget.sticky,
             appIconFollowsStyle: widget.appIconFollowsStyle,
             widgetSettings: widget.widgetSettings,
           ),

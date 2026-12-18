@@ -15,6 +15,14 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
+// flutter_blue_plus is compiled against android-33, which its own AndroidX dependencies refuse.
+// Compile plugin libraries against the same SDK as the app instead.
+subprojects {
+    val raiseCompileSdk: Project.() -> Unit = {
+        extensions.findByType(com.android.build.gradle.LibraryExtension::class.java)?.compileSdk = 36
+    }
+    if (state.executed) raiseCompileSdk() else afterEvaluate { raiseCompileSdk() }
+}
 subprojects {
     project.evaluationDependsOn(":app")
 }

@@ -61,13 +61,23 @@ void main() {
 
   group('setGoalDone', () {
     test('flips only the checkbox character of the matching goal', () {
-      final out = setGoalDone(_note, 'Create proper readme and screenshots of Pomodice.', true);
-      expect(out, _note.replaceFirst('- [ ] Create proper', '- [x] Create proper'));
+      final out = setGoalDone(
+        _note,
+        'Create proper readme and screenshots of Pomodice.',
+        true,
+      );
+      expect(
+        out,
+        _note.replaceFirst('- [ ] Create proper', '- [x] Create proper'),
+      );
     });
 
     test('unticks a done goal', () {
       final out = setGoalDone(_note, 'Create excel sheet.', false);
-      expect(out, _note.replaceFirst('- [x] Create excel', '- [ ] Create excel'));
+      expect(
+        out,
+        _note.replaceFirst('- [x] Create excel', '- [ ] Create excel'),
+      );
     });
 
     test('returns the note unchanged when the state already matches', () {
@@ -97,8 +107,14 @@ void main() {
     });
 
     test('goalKey normalises whitespace and depends on the source date', () {
-      expect(goalKey('2026-12-17', 'Send   receipt '), goalKey('2026-12-17', 'Send receipt'));
-      expect(goalKey('2026-12-17', 'Send receipt'), isNot(goalKey('2026-12-18', 'Send receipt')));
+      expect(
+        goalKey('2026-12-17', 'Send   receipt '),
+        goalKey('2026-12-17', 'Send receipt'),
+      );
+      expect(
+        goalKey('2026-12-17', 'Send receipt'),
+        isNot(goalKey('2026-12-18', 'Send receipt')),
+      );
     });
 
     test('goalsSourceDate is the previous local day', () {

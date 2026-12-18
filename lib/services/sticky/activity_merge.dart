@@ -23,7 +23,11 @@ enum SkipReason {
 }
 
 class ActivityAssertion {
-  const ActivityAssertion({required this.at, required this.activityId, required this.seq});
+  const ActivityAssertion({
+    required this.at,
+    required this.activityId,
+    required this.seq,
+  });
   final DateTime at;
   final int activityId;
   final int seq;
@@ -36,7 +40,11 @@ class SkippedEvent {
 }
 
 class ActivityMergePlan {
-  const ActivityMergePlan({required this.toApply, required this.skipped, required this.redundant});
+  const ActivityMergePlan({
+    required this.toApply,
+    required this.skipped,
+    required this.redundant,
+  });
 
   /// Switches to apply, oldest first.
   final List<ActivityAssertion> toApply;
@@ -66,7 +74,9 @@ ActivityMergePlan planActivityMerge({
   int? current = latest?.activityId;
 
   final sorted = events.where((e) => e.kind == EventKind.activity).toList()
-    ..sort((a, b) => a.ts != b.ts ? a.ts.compareTo(b.ts) : a.seq.compareTo(b.seq));
+    ..sort(
+      (a, b) => a.ts != b.ts ? a.ts.compareTo(b.ts) : a.seq.compareTo(b.seq),
+    );
 
   final toApply = <ActivityAssertion>[];
   final skipped = <SkippedEvent>[];
@@ -76,7 +86,10 @@ ActivityMergePlan planActivityMerge({
       skipped.add(SkippedEvent(event, SkipReason.clockNotTrusted));
       continue;
     }
-    final at = DateTime.fromMillisecondsSinceEpoch(event.ts * 1000, isUtc: true);
+    final at = DateTime.fromMillisecondsSinceEpoch(
+      event.ts * 1000,
+      isUtc: true,
+    );
     if (at.isAfter(now.add(futureTolerance))) {
       skipped.add(SkippedEvent(event, SkipReason.inFuture));
     } else if (!knownActivityIds.contains(event.key)) {
@@ -86,9 +99,15 @@ ActivityMergePlan planActivityMerge({
     } else if (event.key == current) {
       redundant++;
     } else {
-      toApply.add(ActivityAssertion(at: at, activityId: event.key, seq: event.seq));
+      toApply.add(
+        ActivityAssertion(at: at, activityId: event.key, seq: event.seq),
+      );
       current = event.key;
     }
   }
-  return ActivityMergePlan(toApply: toApply, skipped: skipped, redundant: redundant);
+  return ActivityMergePlan(
+    toApply: toApply,
+    skipped: skipped,
+    redundant: redundant,
+  );
 }

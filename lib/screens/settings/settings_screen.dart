@@ -4,8 +4,10 @@ import '../../app/app_info.dart';
 import '../../app/settings_controller.dart';
 import '../../models/app_settings.dart';
 import '../../repositories/ui_state_store.dart';
+import '../../services/sticky/sticky_sync_service.dart';
 import '../../widgets/data/data_section.dart';
 import '../../widgets/settings/settings_headings.dart';
+import '../../widgets/sticky/sticky_section.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -13,6 +15,7 @@ class SettingsScreen extends StatefulWidget {
     required this.settings,
     required this.uiState,
     this.data,
+    this.sticky,
     this.appIconFollowsStyle = false,
     this.widgetSettings = false,
   });
@@ -24,6 +27,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Export, backup and restore; the section is hidden when null.
   final DataActions? data;
+
+  /// Sticky sync; the section is hidden when null (not Android).
+  final StickySyncService? sticky;
 
   /// Says under Style that the launcher icon follows it (Android only).
   final bool appIconFollowsStyle;
@@ -211,6 +217,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: current.widgetTimer,
                 onChanged: settings.setWidgetTimer,
               ),
+            ],
+            if (widget.sticky case final sticky?) ...[
+              const SizedBox(height: 24),
+              StickySection(sync: sticky),
             ],
             if (widget.data case final data?) ...[
               const SizedBox(height: 24),
