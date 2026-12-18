@@ -40,3 +40,11 @@ Goal key: FNV-1a 32 of `sourceDate + "\n" + text` with whitespace collapsed (see
 2. The phone applies the events, sends ACK, then STATE_BEGIN, STATE_ACTIVITY x n, STATE_ITEM x m, STATE_END.
    The Sticky replaces its state atomically on STATE_END (a session that breaks off leaves the old state).
 3. Either side may disconnect after STATE_END.
+
+## Pairing and presence (added 2026-12-19)
+- The RX characteristic needs an authenticated (bonded, passkey) link. The Sticky displays a 6-digit passkey; the
+  phone calls `createBond` before the first session. Further phones can pair only while the Sticky's pairing window
+  (OK button, 2 min) is open.
+- Advertising data carries manufacturer data `FF FF <dirty>` (company id 0xFFFF, test/unassigned): `dirty` is 1
+  when the Sticky has events the phone has not acknowledged. Scan filter: service UUID.
+- State frames may announce more than 64 items; the Sticky keeps the first 64 and shows "+N more goals".

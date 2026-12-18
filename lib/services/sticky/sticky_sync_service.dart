@@ -167,6 +167,7 @@ class StickySyncService extends ChangeNotifier {
     } catch (e) {
       _error = 'Sync failed: $e';
     } finally {
+      if (_error != null) debugPrint('Sticky sync: $_error');
       await link?.close();
       _setPhase(StickySyncPhase.idle);
     }

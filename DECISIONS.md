@@ -871,3 +871,14 @@ name, the database file `time_tracker.db`, the backup `format` tag
   latest timeline change; otherwise it is reported as skipped. (`activity_merge.dart`)
 - Wire format: `STICKY_PROTOCOL.md`. Pure logic lives in `lib/services/sticky/` (`goal_note`, `sticky_protocol`,
   `activity_merge`) with unit tests; BLE and Obsidian file access come in later milestones.
+- **Built (2026-12-19):** BLE through `flutter_blue_plus` (Android only; `compileSdk` of plugin libraries is forced to
+  36 in `android/build.gradle.kts`). The Obsidian vault is a folder chosen once in Settings → Sticky (SAF, persisted
+  permission); a tick changes only the checkbox character of one line and writes only if the note is unchanged since it
+  was read. New `TrackingService.switchAt` records a switch in the past (splits at midnights).
+- **Pairing:** the Sticky shows a 6-digit code; `createBond` on the first sync. Automatic runs never pair.
+- **Automatic sync:** when the app opens (Sticky in range and has changes, or 3 h since the last session) and every
+  12 h through WorkManager, switchable in Settings (default on). No foreground service, no notification.
+  The Sticky advertises a "changes waiting" flag; the phone peeks 5 s before connecting.
+- The adapter state is "unknown" for a moment after start; the connector waits for the real state (it used to
+  report "Bluetooth is off").
+- Only the Dev build was installed on the phone (`CLAUDE.local.md`).
