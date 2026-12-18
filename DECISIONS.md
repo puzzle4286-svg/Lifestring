@@ -858,3 +858,16 @@ name, the database file `time_tracker.db`, the backup `format` tag
   The activity-aliases keep their names (Android stores them).
 - Since Flat is the default style, a user who never chose a style gets
   the Flat icon instead of Neon.
+
+## D64 – Sticky sync (developer request, 2026-12-18; branch `feature/sticky-sync`)
+- Lifestring syncs with a reTerminal Sticky (custom firmware, repo StickySync) over BLE. This reverses "no sync"
+  for this one feature: no accounts, no backend, no network; the phone is the only hub.
+- The Sticky works offline and logs timestamped events. A session applies them here: activity switches go into the
+  timeline, checkbox ticks go into the Obsidian daily note. The phone then pushes the activity names and the day's
+  goals back.
+- Today's goals are the checkbox list tagged `^tmr` in the previous day's note (the one today's note embeds).
+  Items with no text (the template's placeholder) are ignored.
+- Merge rule for activities: the phone wins. A Sticky switch is applied only if it is not older than the phone's
+  latest timeline change; otherwise it is reported as skipped. (`activity_merge.dart`)
+- Wire format: `STICKY_PROTOCOL.md`. Pure logic lives in `lib/services/sticky/` (`goal_note`, `sticky_protocol`,
+  `activity_merge`) with unit tests; BLE and Obsidian file access come in later milestones.
