@@ -26,11 +26,6 @@ class StickySection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SettingsHeading('Sticky'),
-            const SizedBox(height: 4),
-            Text(
-              'Syncs activity switches and goal ticks made on your Sticky with Lifestring and your Obsidian daily notes. Press OK on the Sticky first: it listens for one minute, and Lifestring also tries when you open it. The first time, the Sticky shows a code to type here.',
-              style: theme.textTheme.bodySmall,
-            ),
             if (sync.vault case final vault?) ...[
               const SizedBox(height: 8),
               ListenableBuilder(

@@ -1,7 +1,7 @@
 name: time_tracker
 description: "Offline-first personal time tracking app"
 publish_to: 'none'
-version: 0.6.2+11
+version: 0.7.0+12
 
 environment:
   sdk: ^3.12.2

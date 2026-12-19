@@ -1,0 +1,3 @@
+- Sticky sync: activity switches and goal ticks from the Sticky, with Obsidian daily notes
+- App icon follows Theme → Style
+- Settings: the Theme group collapses

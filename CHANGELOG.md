@@ -5,6 +5,13 @@ explicitly under **Database**.
 
 ## [Unreleased]
 
+## [0.7.0] – 2026-12-19
+
+### Added
+- Sticky sync: syncs activity switches and goal ticks from the Sticky over
+  Bluetooth, with your Obsidian daily notes. Runs when you open the app or
+  press Sync now in Settings (pairing code on first use).
+
 ### Changed
 - The app icon follows Theme → Style (Flat, Neon or Grayscale); the
   separate App icon setting is gone.
