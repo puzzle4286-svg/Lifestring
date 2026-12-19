@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:time_tracker/repositories/ui_state_store.dart';
 import 'package:time_tracker/services/activities/activity_service.dart';
 import 'package:time_tracker/services/sticky/goal_note.dart';
+import 'package:time_tracker/services/sticky/icon_raster.dart';
 import 'package:time_tracker/services/sticky/sticky_protocol.dart';
 import 'package:time_tracker/services/sticky/sticky_sync_service.dart';
 import 'package:time_tracker/services/sticky/sticky_transport.dart';
@@ -63,12 +66,25 @@ StickyEvent activityEvent(int seq, DateTime at, int activity) => StickyEvent(
   key: activity,
 );
 
+/// Stands in for Flutter's renderer: every icon becomes a bitmap whose first byte is its code point's low byte.
+class FakeIcons implements IconRasterizer {
+  final drawn = <IconData>[];
+
+  @override
+  Future<Uint8List?> rasterize(IconData icon) async {
+    drawn.add(icon);
+    return Uint8List((stickyIconPx + 7) ~/ 8 * stickyIconPx)
+      ..[0] = icon.codePoint & 0xFF;
+  }
+}
+
 void main() {
   final monday9 = DateTime(2026, 11, 9, 9);
   late TrackingFixture f;
   late ActivityService activities;
   late UiStateStore ui;
   late TestGoalStore goals;
+  late FakeIcons icons;
 
   setUp(() async {
     f = await TrackingFixture.create(monday9);
@@ -77,6 +93,7 @@ void main() {
     await activities.load();
     ui = await UiStateStore.load(f.db);
     goals = TestGoalStore();
+    icons = FakeIcons();
   });
   tearDown(() => f.close());
 
@@ -88,6 +105,7 @@ void main() {
     uiState: ui,
     connector: sticky,
     goals: goals,
+    icons: icons,
   );
 
   test(
@@ -200,6 +218,66 @@ void main() {
       expect(service.lastAckedSeq, 0);
     },
   );
+
+  test(
+    'events the Sticky overwrote before syncing are reported, the rest still apply',
+    () async {
+      f.clock.set(DateTime(2026, 11, 9, 12));
+      // The ring wrapped: seq 1..9 are gone, the Sticky still has 10.
+      final sticky = FakeSticky([
+        activityEvent(10, DateTime(2026, 11, 9, 10), f.gaming),
+      ]);
+      final service = serviceFor(sticky);
+
+      await service.syncNow();
+
+      expect(service.lastError, isNull);
+      expect(service.lastReport!.eventsLost, 9);
+      expect(service.lastReport!.summary, contains('9 older events lost'));
+      expect(f.service.current.activity.id, f.gaming);
+      expect(service.lastAckedSeq, 10);
+    },
+  );
+
+  test('a log without holes reports nothing lost', () async {
+    f.clock.set(DateTime(2026, 11, 9, 12));
+    final sticky = FakeSticky([
+      activityEvent(1, DateTime(2026, 11, 9, 10), f.gaming),
+    ]);
+    final service = serviceFor(sticky);
+
+    await service.syncNow();
+
+    expect(service.lastReport!.eventsLost, 0);
+    expect(service.lastReport!.summary, isNot(contains('lost')));
+  });
+
+  test('an activity with an icon sends its bitmap after its name', () async {
+    f.clock.set(DateTime(2026, 11, 9, 12));
+    await activities.update(f.gaming, name: 'Gaming', color: 1, icon: 'gaming');
+    final sticky = FakeSticky([]);
+
+    await serviceFor(sticky).syncNow();
+
+    final sent = sticky.received;
+    final icon = sent.whereType<StateIcon>().single;
+    expect(icon.index, 1); // Gaming sits in grid slot 2
+    expect(icon.width, stickyIconPx);
+    expect(icon.height, stickyIconPx);
+    expect(icon.bits.length, 5 * stickyIconPx);
+    expect(icons.drawn, [Icons.sports_esports_outlined]);
+    final at = sent.indexWhere((m) => m is StateActivity && m.index == 1);
+    expect(sent[at + 1], isA<StateIcon>());
+  });
+
+  test('activities without an icon send no bitmap', () async {
+    f.clock.set(DateTime(2026, 11, 9, 12));
+    final sticky = FakeSticky([]);
+
+    await serviceFor(sticky).syncNow();
+
+    expect(sticky.received.whereType<StateIcon>(), isEmpty);
+  });
 
   group('sync on open', () {
     test('tries once, without pairing', () async {

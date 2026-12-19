@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../models/activity.dart';
+import '../../models/activity_icons.dart';
 import '../../models/time_entry.dart';
 import '../../repositories/time_entry_repository.dart';
 import '../../repositories/ui_state_store.dart';
@@ -13,6 +14,7 @@ import '../activities/activity_service.dart';
 import '../tracking/tracking_service.dart';
 import 'activity_merge.dart';
 import 'goal_note.dart';
+import 'icon_raster.dart';
 import 'sticky_protocol.dart';
 import 'sticky_transport.dart';
 import 'vault_settings.dart';
@@ -44,6 +46,9 @@ class StickySyncReport {
 
   final DateTime at;
   int eventsReceived = 0;
+
+  /// Events the Sticky no longer had: its log is a ring of 4096 and overwrote them before they were synced.
+  int eventsLost = 0;
   int activitiesApplied = 0;
   int activitiesRedundant = 0;
   final List<String> activitiesSkipped = [];
@@ -59,6 +64,8 @@ class StickySyncReport {
       if (ticksApplied > 0)
         '$ticksApplied tick${ticksApplied == 1 ? '' : 's'} applied',
       'sent $goalsSent goal${goalsSent == 1 ? '' : 's'}',
+      if (eventsLost > 0)
+        '$eventsLost older event${eventsLost == 1 ? '' : 's'} lost: the Sticky ran out of room',
     ];
     return parts.join(', ');
   }
@@ -80,13 +87,15 @@ class StickySyncService extends ChangeNotifier {
     required StickyConnector connector,
     required GoalStore goals,
     this.vault,
+    IconRasterizer? icons,
   }) : _db = db,
        _clock = clock,
        _tracking = tracking,
        _activities = activities,
        _uiState = uiState,
        _connector = connector,
-       _goals = goals;
+       _goals = goals,
+       _icons = icons ?? FlutterIconRasterizer();
 
   static const ackedKey = 'sticky.acked';
   static const _step = Duration(seconds: 10);
@@ -98,6 +107,7 @@ class StickySyncService extends ChangeNotifier {
   final UiStateStore _uiState;
   final StickyConnector _connector;
   final GoalStore _goals;
+  final IconRasterizer _icons;
 
   /// Vault folder choice shown in Settings; null in tests that bring their own [GoalStore].
   final StickyVaultSettings? vault;
@@ -173,6 +183,11 @@ class StickySyncService extends ChangeNotifier {
     }
     events.sort((a, b) => a.seq.compareTo(b.seq));
     report.eventsReceived = events.length;
+    // The Sticky's log is a ring: when full it overwrites the oldest events. Its numbers have no holes, so a
+    // jump past what we acknowledged means the events in between are gone.
+    if (events.isNotEmpty && events.first.seq > lastAckedSeq + 1) {
+      report.eventsLost = events.first.seq - lastAckedSeq - 1;
+    }
 
     // 2. Apply them. `handled` collects every seq that needs no resend.
     final handled = <int>{};
@@ -277,6 +292,18 @@ class StickySyncService extends ChangeNotifier {
       await link.send(
         StateActivity(index: e.key, id: e.value.id, name: e.value.name),
       );
+      final icon = activityIcon(e.value.icon);
+      final bits = icon == null ? null : await _icons.rasterize(icon);
+      if (bits != null) {
+        await link.send(
+          StateIcon(
+            index: e.key,
+            width: stickyIconPx,
+            height: stickyIconPx,
+            bits: bits,
+          ),
+        );
+      }
     }
     for (final g in snap.goals) {
       await link.send(

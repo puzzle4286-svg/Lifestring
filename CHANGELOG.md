@@ -5,6 +5,14 @@ explicitly under **Database**.
 
 ## [Unreleased]
 
+## [0.7.1] – 2026-12-19
+
+### Added
+- Sticky sync: the Sticky's activity grid shows the same icons as Lifestring's
+  (sent at each sync).
+- Sticky sync: if the Sticky's event log (4096 events) wrapped before a sync,
+  the sync says how many older events were lost.
+
 ## [0.7.0] – 2026-12-19
 
 ### Added

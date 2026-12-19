@@ -147,6 +147,28 @@ class StateActivity extends StickyMessage {
     ..text(name);
 }
 
+/// An activity's icon as a 1-bit bitmap: rows top to bottom, each `(w + 7) ~/ 8` bytes, most significant bit
+/// first, 1 = ink. Sent right after the [StateActivity] of the same grid slot.
+class StateIcon extends StickyMessage {
+  const StateIcon({
+    required this.index,
+    required this.width,
+    required this.height,
+    required this.bits,
+  });
+  final int index;
+  final int width, height;
+  final List<int> bits;
+  @override
+  int get type => 0x09;
+  @override
+  void write(FrameWriter w) => w
+    ..u8(index)
+    ..u8(width)
+    ..u8(height)
+    ..bytes.add(bits);
+}
+
 class StateItem extends StickyMessage {
   const StateItem({required this.key, required this.done, required this.text});
   final int key;
@@ -256,6 +278,13 @@ StickyMessage? _decode(int type, Uint8List payload) {
         return StateItem(key: r.u32(), done: r.u8() != 0, text: r.rest());
       case 0x08:
         return const StateEnd();
+      case 0x09:
+        return StateIcon(
+          index: r.u8(),
+          width: r.u8(),
+          height: r.u8(),
+          bits: payload.sublist(r.pos),
+        );
     }
   } on RangeError {
     return null; // payload shorter than its type needs
@@ -263,7 +292,7 @@ StickyMessage? _decode(int type, Uint8List payload) {
   return null;
 }
 
-bool _knownType(int t) => t >= 0x01 && t <= 0x08;
+bool _knownType(int t) => t >= 0x01 && t <= 0x09;
 
 /// Reassembles frames from arbitrary chunks of a BLE byte stream.
 class FrameDecoder {

@@ -43,6 +43,7 @@ void main() {
         itemCount: 2,
       ),
       const StateActivity(index: 2, id: 9, name: 'Study'),
+      const StateIcon(index: 3, width: 8, height: 2, bits: [0xFF, 0x81]),
       const StateItem(key: 42, done: true, text: 'Zażółć gęślą jaźń 勉強'),
       const StateEnd(),
     ];
@@ -52,6 +53,15 @@ void main() {
         expect(decoder.takeMessages().single, equalsMessage(m));
       });
     }
+  });
+
+  test('StateIcon golden bytes (shared with the firmware host test)', () {
+    expect(
+      encodeFrame(
+        const StateIcon(index: 3, width: 8, height: 2, bits: [0xFF, 0x81]),
+      ),
+      [0xa5, 0x09, 0x05, 0x00, 0x03, 0x08, 0x02, 0xff, 0x81, 0xb7, 0x96],
+    );
   });
 
   group('FrameDecoder', () {

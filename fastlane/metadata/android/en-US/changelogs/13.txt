@@ -1,0 +1,2 @@
+- Sticky: the activity grid shows Lifestring's icons
+- Sticky sync says when events were lost because the Sticky's log wrapped
