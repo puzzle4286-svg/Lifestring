@@ -28,7 +28,7 @@ class StickySection extends StatelessWidget {
             const SettingsHeading('Sticky'),
             const SizedBox(height: 4),
             Text(
-              'Syncs activity switches and goal ticks made on your Sticky with Lifestring and your Obsidian daily notes.',
+              'Syncs activity switches and goal ticks made on your Sticky with Lifestring and your Obsidian daily notes. Press OK on the Sticky first: it listens for one minute, and Lifestring also tries when you open it. The first time, the Sticky shows a code to type here.',
               style: theme.textTheme.bodySmall,
             ),
             if (sync.vault case final vault?) ...[
@@ -50,20 +50,6 @@ class StickySection extends StatelessWidget {
                 ),
               ),
             ],
-            if (sync.background case final background?)
-              ListenableBuilder(
-                listenable: background,
-                builder: (context, _) => SwitchListTile(
-                  key: const Key('sticky-background'),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Sync automatically'),
-                  subtitle: const Text(
-                    'When you open Lifestring and twice a day, if your Sticky is in range. Pair once with Sync now first.',
-                  ),
-                  value: background.enabled,
-                  onChanged: background.setEnabled,
-                ),
-              ),
             const SizedBox(height: 12),
             FilledButton.icon(
               key: const Key('sticky-sync-now'),

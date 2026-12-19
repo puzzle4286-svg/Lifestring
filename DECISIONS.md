@@ -876,9 +876,12 @@ name, the database file `time_tracker.db`, the backup `format` tag
   permission); a tick changes only the checkbox character of one line and writes only if the note is unchanged since it
   was read. New `TrackingService.switchAt` records a switch in the past (splits at midnights).
 - **Pairing:** the Sticky shows a 6-digit code; `createBond` on the first sync. Automatic runs never pair.
-- **Automatic sync:** when the app opens (Sticky in range and has changes, or 3 h since the last session) and every
-  12 h through WorkManager, switchable in Settings (default on). No foreground service, no notification.
-  The Sticky advertises a "changes waiting" flag; the phone peeks 5 s before connecting.
+- **Sync trigger (changed 2026-12-19, battery):** the Sticky's radio is off. OK on the Sticky opens a 1-minute
+  window (radio on, advertising fast; the first phone also pairs; OK again closes it; holding OK for 2 s opens it with
+  pairing allowed, for another phone). Lifestring syncs when the user presses Sync now in Settings, or tries once when the app opens
+  (5 s scan, never pairs, silent when the Sticky is not listening). No background sync: the WorkManager job, its
+  Settings switch and the "peek" scan were removed; `legacy_background_sync.dart` cancels the job on builds that had it.
+  Reason: the Sticky has a 750 mAh cell and emptied in under 10 h with the radio always advertising.
 - The adapter state is "unknown" for a moment after start; the connector waits for the real state (it used to
   report "Bluetooth is off").
 - Only the Dev build was installed on the phone (`CLAUDE.local.md`).

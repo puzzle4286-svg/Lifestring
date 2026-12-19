@@ -45,6 +45,10 @@ Goal key: FNV-1a 32 of `sourceDate + "\n" + text` with whitespace collapsed (see
 - The RX characteristic needs an authenticated (bonded, passkey) link. The Sticky displays a 6-digit passkey; the
   phone calls `createBond` before the first session. Further phones can pair only while the Sticky's pairing window
   (OK button, 2 min) is open.
-- Advertising data carries manufacturer data `FF FF <dirty>` (company id 0xFFFF, test/unassigned): `dirty` is 1
-  when the Sticky has events the phone has not acknowledged. Scan filter: service UUID.
+- The Sticky advertises only inside a 1-minute sync window opened by its OK button (radio otherwise off). A first phone
+  pairs in that window; with a phone already bonded, holding OK for 2 s opens the window with pairing allowed. A short OK press while the
+  window is open closes it.
+  Advertising data carries manufacturer data `FF FF <dirty>` (company id 0xFFFF, test/unassigned): `dirty` is 1
+  when the Sticky has events the phone has not acknowledged (informational; the phone no longer peeks). Scan filter:
+  service UUID. The window closes when the phone disconnects after a completed session, or after 1 minute.
 - State frames may announce more than 64 items; the Sticky keeps the first 64 and shows "+N more goals".

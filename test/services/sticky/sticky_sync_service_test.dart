@@ -19,15 +19,13 @@ class FakeSticky implements StickyConnector, StickyTransport {
   final received = <StickyMessage>[];
   final _out = StreamController<StickyMessage>.broadcast();
   bool unreachable = false;
-  bool? peekResult;
   var connects = 0;
-
-  @override
-  Future<bool?> peek() async => peekResult;
+  bool? lastInteractive;
 
   @override
   Future<StickyTransport> connect({bool interactive = true}) async {
     connects++;
+    lastInteractive = interactive;
     if (unreachable) throw const StickyUnavailable('No Sticky found nearby.');
     return this;
   }
@@ -203,30 +201,28 @@ void main() {
     },
   );
 
-  group('background sync', () {
-    test('does nothing when the Sticky is not in range', () async {
+  group('sync on open', () {
+    test('tries once, without pairing', () async {
       final sticky = FakeSticky([]);
-      await serviceFor(sticky).syncIfNeeded();
-      expect(sticky.connects, 0);
-    });
-
-    test('syncs when the Sticky has changes waiting', () async {
-      final sticky = FakeSticky([])..peekResult = true;
-      await serviceFor(sticky).syncIfNeeded();
+      await serviceFor(sticky).syncOnOpen();
       expect(sticky.connects, 1);
+      expect(sticky.lastInteractive, isFalse);
     });
 
-    test('an idle Sticky is synced once, then only every 15 minutes', () async {
-      final sticky = FakeSticky([])..peekResult = false;
+    test('a Sticky that is not listening is not an error', () async {
+      final sticky = FakeSticky([])..unreachable = true;
       final service = serviceFor(sticky);
-      await service.syncIfNeeded();
-      expect(sticky.connects, 1);
-      f.clock.set(f.clock.now().add(const Duration(minutes: 5)));
-      await service.syncIfNeeded();
-      expect(sticky.connects, 1);
-      f.clock.set(f.clock.now().add(const Duration(minutes: 11)));
-      await service.syncIfNeeded();
-      expect(sticky.connects, 2);
+      await service.syncOnOpen();
+      expect(service.lastError, isNull);
+      expect(service.phase, StickySyncPhase.idle);
+    });
+
+    test('a requested sync still reports it', () async {
+      final sticky = FakeSticky([])..unreachable = true;
+      final service = serviceFor(sticky);
+      await service.syncNow();
+      expect(sticky.lastInteractive, isTrue);
+      expect(service.lastError, isNotNull);
     });
   });
 }

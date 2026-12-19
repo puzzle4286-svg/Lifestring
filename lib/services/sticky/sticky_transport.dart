@@ -12,11 +12,9 @@ abstract class StickyTransport {
 
 /// Finds a Sticky and opens a [StickyTransport] to it; throws [StickyUnavailable] if none is reachable.
 abstract class StickyConnector {
-  /// [interactive] false (background): never starts pairing, which needs the user at the phone.
+  /// The Sticky only advertises for a minute after OK is pressed on it. [interactive] false (Lifestring was just
+  /// opened, nobody asked for a sync): looks only briefly, and never starts pairing, which needs the user at the phone.
   Future<StickyTransport> connect({bool interactive = true});
-
-  /// A short look for the Sticky: null if it is not in range, otherwise whether it has changes waiting.
-  Future<bool?> peek();
 }
 
 class StickyUnavailable implements Exception {
